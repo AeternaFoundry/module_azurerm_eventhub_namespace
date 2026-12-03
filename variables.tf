@@ -64,6 +64,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.eventhub_namespaces : (
+        can(regex("^[a-zA-Z][-a-zA-Z0-9]{4,48}[a-zA-Z0-9]$", v.name))
+      )
+    ])
+    error_message = "The namespace name can contain only letters, numbers and hyphens. The namespace must start with a letter, and it must end with a letter or number and be between 6 and 50 characters long."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventhub_namespaces : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -88,10 +96,58 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.eventhub_namespaces : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventhub_namespaces : (
+        contains(["Basic", "Premium", "Standard"], v.sku)
+      )
+    ])
+    error_message = "must be one of: Basic, Premium, Standard"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventhub_namespaces : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventhub_namespaces : (
         v.maximum_throughput_units == null || (v.maximum_throughput_units >= 0 && v.maximum_throughput_units <= 40)
       )
     ])
     error_message = "must be between 0 and 40"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventhub_namespaces : (
+        v.network_rulesets == null || alltrue([for item in v.network_rulesets : (item.default_action == null || (contains(["Allow", "Deny"], item.default_action)))])
+      )
+    ])
+    error_message = "must be one of: Allow, Deny"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventhub_namespaces : (
+        v.network_rulesets == null || alltrue([for item in v.network_rulesets : (item.ip_rule == null || alltrue([for item in item.ip_rule : (item.action == null || (contains(["Allow"], item.action)))]))])
+      )
+    ])
+    error_message = "must be one of: Allow"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventhub_namespaces : (
+        v.minimum_tls_version == null || (contains(["1.2"], v.minimum_tls_version))
+      )
+    ])
+    error_message = "must be one of: 1.2"
   }
   validation {
     condition = alltrue([
@@ -101,6 +157,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 17 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
