@@ -28,6 +28,11 @@ Optional:
         - virtual_network_rule (optional, block):
             - ignore_missing_virtual_network_service_endpoint (optional)
             - subnet_id (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -60,6 +65,12 @@ EOT
         subnet_id                                       = optional(string)
       })))
     })))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
   validation {
     condition = alltrue([
