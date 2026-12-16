@@ -83,6 +83,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.eventhub_namespaces : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventhub_namespaces : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -118,7 +126,15 @@ EOT
         contains(["Basic", "Premium", "Standard"], v.sku)
       )
     ])
-    error_message = "must be one of: Basic, Premium, Standard"
+    error_message = "must be one of: \"Basic\", \"Premium\", \"Standard\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventhub_namespaces : (
+        v.dedicated_cluster_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.dedicated_cluster_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -126,7 +142,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\", \"SystemAssigned, UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventhub_namespaces : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -142,7 +166,15 @@ EOT
         v.network_rulesets == null || alltrue([for item in v.network_rulesets : (item.default_action == null || (contains(["Allow", "Deny"], item.default_action)))])
       )
     ])
-    error_message = "must be one of: Allow, Deny"
+    error_message = "must be one of: \"Allow\", \"Deny\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventhub_namespaces : (
+        v.network_rulesets == null || alltrue([for item in v.network_rulesets : (item.virtual_network_rule == null || alltrue([for item in item.virtual_network_rule : (item.subnet_id == null || (can(regex("^(/[^/]+/[^/]+)+$", item.subnet_id))))]))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -150,7 +182,7 @@ EOT
         v.network_rulesets == null || alltrue([for item in v.network_rulesets : (item.ip_rule == null || alltrue([for item in item.ip_rule : (item.action == null || (contains(["Allow"], item.action)))]))])
       )
     ])
-    error_message = "must be one of: Allow"
+    error_message = "must be one of: \"Allow\""
   }
   validation {
     condition = alltrue([
@@ -158,7 +190,7 @@ EOT
         v.minimum_tls_version == null || (contains(["1.2"], v.minimum_tls_version))
       )
     ])
-    error_message = "must be one of: 1.2"
+    error_message = "must be one of: \"1.2\""
   }
   validation {
     condition = alltrue([
@@ -168,6 +200,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
